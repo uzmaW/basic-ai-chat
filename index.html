@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Model AI Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            padding: 20px 30px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .model-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .model-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .model-btn.active {
+            background: rgba(255, 255, 255, 0.9);
+            color: #4f46e5;
+        }
+
+        .model-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.3s ease forwards;
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .user .message-avatar {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .ai .message-avatar {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+        }
+
+        .message-content {
+            background: #f8fafc;
+            padding: 16px 20px;
+            border-radius: 20px;
+            max-width: 70%;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .user .message-content {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+        }
+
+        .ai .message-content {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        .message-content pre {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+        }
+
+        .user .message-content pre {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4f46e5;
+            animation: typingAnimation 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingAnimation {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .input-container {
+            padding: 20px 30px;
+            background: #fafbfc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            font-size: 16px;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .control-btn {
+            padding: 8px 12px;
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .control-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status.connected {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .status.disconnected {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .model-indicator {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 90vh;
+                margin: 10px;
+                border-radius: 16px;
+            }
+
+            .header {
+                padding: 15px 20px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .chat-messages {
+                padding: 15px 20px;
+            }
+
+            .input-container {
+                padding: 15px 20px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .model-selector {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="status disconnected" id="status">Disconnected</div>
+        
+        <div class="header">
+            <h1>
+                🤖 Multi-Model AI Chat
+                <span class="model-indicator" id="modelIndicator">Gemini</span>
+            </h1>
+            <div class="model-selector">
+                <button class="model-btn active" data-model="gemini">✨ Gemini</button>
+                <button class="model-btn" data-model="deepseek">🧠 DeepSeek</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai">
+                <div class="message-avatar">AI</div>
+                <div class="message-content">
+                    👋 Hello! I'm your multi-model AI assistant. I can switch between Gemini and DeepSeek models to help you with various tasks. 
+                    <br><br>
+                    Try asking me anything or use commands like:
+                    <pre>/switch gemini
+/switch deepseek
+/clear
+/history</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="message-avatar">AI</div>
+            <div class="message-content">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="controls">
+                <button class="control-btn" onclick="clearChat()">🗑️ Clear</button>
+                <button class="control-btn" onclick="showHistory()">📜 History</button>
+            </div>
+            <div class="input-wrapper">
+                <textarea 
+                    class="message-input" 
+                    id="messageInput" 
+                    placeholder="Type your message here... (Ctrl+Enter to send)"
+                    rows="1"
+                ></textarea>
+            </div>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                ➤
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentModel = 'gemini';
+        let isConnected = false;
+        let chatHistory = [];
+        
+        // API configuration - you'll need to replace this with your backend URL
+        const API_BASE_URL = 'http://localhost:8000'; // Update this to your FastAPI backend URL
+        
+        // Elements
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const status = document.getElementById('status');
+        const modelIndicator = document.getElementById('modelIndicator');
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            messageInput.addEventListener('keydown', handleKeyDown);
+            messageInput.addEventListener('input', autoResize);
+            
+            // Model selector buttons
+            document.querySelectorAll('.model-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchModel(btn.dataset.model));
+            });
+            
+            // Check connection status
+            checkConnection();
+        });
+        
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && event.ctrlKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+        
+        function autoResize() {
+            const textarea = messageInput;
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+        
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    setConnectionStatus(true);
+                } else {
+                    setConnectionStatus(false);
+                }
+            } catch (error) {
+                setConnectionStatus(false);
+                console.log('Backend not available - demo mode enabled');
+            }
+        }
+        
+        function setConnectionStatus(connected) {
+            isConnected = connected;
+            status.textContent = connected ? 'Connected' : 'Demo Mode';
+            status.className = `status ${connected ? 'connected' : 'disconnected'}`;
+        }
+        
+        function switchModel(model) {
+            currentModel = model;
+            
+            // Update UI
+            document.querySelectorAll('.model-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.model === model);
+            });
+            
+            modelIndicator.textContent = model.charAt(0).toUpperCase() + model.slice(1);
+            
+            // Add system message about model switch
+            addMessage('system', `Switched to ${model.toUpperCase()} model`);
+        }
+        
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage('user', message);
+            messageInput.value = '';
+            autoResize();
+            
+            // Show typing indicator
+            showTyping();
+            
+            // Disable send button
+            sendBtn.disabled = true;
+            
+            try {
+                let response;
+                
+                if (isConnected) {
+                    // Call actual backend
+                    response = await callBackend(message);
+                } else {
+                    // Demo mode - simulate response
+                    response = await simulateResponse(message);
+                }
+                
+                addMessage('ai', response);
+            } catch (error) {
+                addMessage('ai', `Error: ${error.message}`);
+            } finally {
+                hideTyping();
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        }
+        
+        async function callBackend(message) {
+            const response = await fetch(`${API_BASE_URL}/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    provider: currentModel
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            return data.response;
+        }
+        
+        async function simulateResponse(message) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+            
+            // Handle commands
+            if (message.startsWith('/')) {
+                if (message === '/clear') {
+                    clearChat();
+                    return 'Chat history cleared!';
+                } else if (message === '/history') {
+                    return showHistory();
+                } else if (message.startsWith('/switch')) {
+                    const parts = message.split(' ');
+                    if (parts[1] && ['gemini', 'deepseek'].includes(parts[1])) {
+                        switchModel(parts[1]);
+                        return `Switched to ${parts[1].toUpperCase()} model`;
+                    } else {
+                        return 'Usage: /switch gemini|deepseek';
+                    }
+                }
+            }
+            
+            // Simulate different responses based on model
+            const responses = {
+                gemini: [
+                    `🌟 This is a simulated response from Gemini! You asked: "${message}". In a real implementation, this would connect to Google's Gemini API.`,
+                    `✨ Gemini here! I'd love to help with "${message}", but this is just a demo. Connect your API keys to get real responses!`,
+                    `🚀 Gemini model activated! Your query "${message}" would be processed by Google's advanced AI in the real version.`
+                ],
+                deepseek: [
+                    `🧠 DeepSeek simulation responding to: "${message}". This is a demo - real DeepSeek responses would come from their powerful reasoning models!`,
+                    `💡 DeepSeek demo mode! Your question "${message}" showcases how the interface would work with real API integration.`,
+                    `🔬 DeepSeek reasoning model would analyze "${message}" thoroughly in the actual implementation!`
+                ]
+            };
+            
+            const modelResponses = responses[currentModel];
+            return modelResponses[Math.floor(Math.random() * modelResponses.length)];
+        }
+        
+        function addMessage(type, content, animate = true) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = type === 'user' ? 'You' : type === 'system' ? '⚙️' : 'AI';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            // Handle code blocks and formatting
+            if (content.includes('```') || content.includes('`')) {
+                contentDiv.innerHTML = formatMessage(content);
+            } else {
+                contentDiv.textContent = content;
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            
+            if (animate) {
+                messageDiv.style.opacity = '0';
+                messageDiv.style.transform = 'translateY(20px)';
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            
+            if (animate) {
+                // Trigger animation
+                setTimeout(() => {
+                    messageDiv.style.opacity = '1';
+                    messageDiv.style.transform = 'translateY(0)';
+                }, 50);
+            }
+            
+            // Scroll to bottom
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Add to history
+            if (type !== 'system') {
+                chatHistory.push({ type, content, timestamp: new Date() });
+            }
+        }
+        
+        function formatMessage(content) {
+            // Basic code block formatting
+            return content
+                .replace(/```([\s\S]*?)```/g, '<pre>$1</pre>')
+                .replace(/`([^`]+)`/g, '<code style="background: rgba(0,0,0,0.1); padding: 2px 4px; border-radius: 4px;">$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+        
+        function showTyping() {
+            typingIndicator.classList.add('active');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function hideTyping() {
+            typingIndicator.classList.remove('active');
+        }
+        
+        function clearChat() {
+            // Keep only the welcome message
+            const welcomeMessage = chatMessages.querySelector('.message.ai');
+            chatMessages.innerHTML = '';
+            if (welcomeMessage) {
+                chatMessages.appendChild(welcomeMessage);
+            }
+            chatHistory = [];
+        }
+        
+        function showHistory() {
+            if (chatHistory.length === 0) {
+                return 'No chat history available.';
+            }
+            
+            const historyText = chatHistory
+                .slice(-10) // Last 10 messages
+                .map(msg => `${msg.type.toUpperCase()}: ${msg.content.slice(0, 100)}${msg.content.length > 100 ? '...' : ''}`)
+                .join('\n');
+            
+            return `Recent Chat History:\n\n${historyText}`;
+        }
+        
+        // Auto-focus input on load
+        window.addEventListener('load', () => {
+            messageInput.focus();
+        });
+    </script>
+</body>
+</html>
